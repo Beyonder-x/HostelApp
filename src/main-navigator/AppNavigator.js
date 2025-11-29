@@ -12,11 +12,12 @@ import ManageLogs from '../Screen/Admin/ManageLogs.js';
 import { ApiContext } from '../Context/Context';
 import EditStudent from '../Screen/Admin/EditStudent.js';
 import ViewLogs from '../Screen/Student/ViewLogs.js';
+import RecordEntryExit from '../Screen/Watchman/RecordEntryExit';
 
 const Stack = createNativeStackNavigator();
 export default function AppNavigator() {
-  const { isAdminLoggedIn, isStudentLoggedIn } = useContext(ApiContext);
-  const isLogged = isAdminLoggedIn || isStudentLoggedIn;
+  const { isAdminLoggedIn, isWatchmanLoggedIn, isStudentLoggedIn } = useContext(ApiContext);
+  const isLogged = isAdminLoggedIn || isStudentLoggedIn || isWatchmanLoggedIn;
 
   let theme = useTheme();
 
@@ -86,6 +87,12 @@ export default function AppNavigator() {
             name="ManageLogs"
             component={ManageLogs}
             options={{ animation: 'fade_from_bottom' }}
+          />
+
+          <Stack.Screen
+            name="RecordEntryExit"
+            component={RecordEntryExit}
+            options={{ animation: 'slide_from_right', headerShown: false }}
           />
 
           {/*Student Screen*/}

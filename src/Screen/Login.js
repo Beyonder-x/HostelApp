@@ -31,11 +31,18 @@ export default function Login() {
   const navigation = useNavigation();
   const {
     adminLogin,
+    watchmanLogin,
     studentLogin,
     isLoading,
     error,
     clearError
   } = useContext(ApiContext);
+
+  const roleOptions = [
+    { key: 'admin', label: 'Admin', icon: 'admin-panel-settings' },
+    { key: 'watchman', label: 'Watchman', icon: 'security' },
+    { key: 'student', label: 'Student', icon: 'school' }
+  ];
 
   const handleLogin = async () => {
     try {
@@ -60,7 +67,25 @@ export default function Login() {
         } else {
           Alert.alert('Login Failed', response?.message || 'Invalid credentials');
         }
+      } else if (role === 'watchman') {
+        if (!username.trim()) {
+          Alert.alert('Required Field', 'Please enter your username');
+          return;
+        }
+        if (!password.trim()) {
+          Alert.alert('Required Field', 'Please enter your password');
+          return;
+        }
 
+        console.log('Watchman login attempt:', { username });
+        const response = await watchmanLogin(username, password);
+        console.log('Watchman login response:', response);
+
+        if (response && response.status === 'success') {
+          // navigation.replace('WatchmanDashboard');
+        } else {
+          Alert.alert('Login Failed', response?.message || 'Invalid credentials');
+        }
       } else {
         if (!name.trim()) {
           Alert.alert('Required Field', 'Please enter your name');
@@ -188,62 +213,42 @@ export default function Login() {
               >
                 Login Type
               </Text>
-              <View 
-                className="flex-row p-1 rounded-xl"
-                style={{ backgroundColor: colors.background_default }}
-              >
-                <TouchableOpacity 
-                  onPress={() => {
-                    setRole('admin');
-                    setUsername(''); setPassword(''); setName(''); setRegisterNo('');
-                    if (error) clearError();
-                  }}
-                  className={`flex-1 py-2.5 rounded-lg`}
-                  style={{
-                    backgroundColor: role === 'admin' ? colors.primary_main : 'transparent',
-                  }}
-                >
-                  <View className="flex-row items-center justify-center">
-                    <Icon 
-                      name="admin-panel-settings" 
-                      size={16} 
-                      color={role === 'admin' ? 'white' : colors.text_secondary}
-                    />
-                    <Text 
-                      className="font-p_semi ml-2 text-sm"
-                      style={{ color: role === 'admin' ? 'white' : colors.text_secondary }}
-                    >
-                      Admin
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  onPress={() => {
-                    setRole('student');
-                    setUsername(''); setPassword(''); setName(''); setRegisterNo('');
-                    if (error) clearError();
-                  }}
-                  className={`flex-1 py-2.5 rounded-lg`}
-                  style={{
-                    backgroundColor: role === 'student' ? colors.primary_main : 'transparent',
-                  }}
-                >
-                  <View className="flex-row items-center justify-center">
-                    <Icon 
-                      name="school" 
-                      size={16} 
-                      color={role === 'student' ? 'white' : colors.text_secondary}
-                    />
-                    <Text 
-                      className="font-p_semi ml-2 text-sm"
-                      style={{ color: role === 'student' ? 'white' : colors.text_secondary }}
-                    >
-                      Student
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              </View>
+            <View 
+              className="flex-row p-1 rounded-xl"
+              style={{ backgroundColor: colors.background_default }}
+            >
+              {roleOptions.map(option => {
+                const isSelected = role === option.key;
+                return (
+                  <TouchableOpacity
+                    key={option.key}
+                    onPress={() => {
+                      setRole(option.key);
+                      setUsername(''); setPassword(''); setName(''); setRegisterNo('');
+                      if (error) clearError();
+                    }}
+                    className="flex-1 py-2.5 rounded-lg mx-1"
+                    style={{
+                      backgroundColor: isSelected ? colors.primary_main : 'transparent',
+                    }}
+                  >
+                    <View className="flex-row items-center justify-center">
+                      <Icon 
+                        name={option.icon} 
+                        size={16} 
+                        color={isSelected ? 'white' : colors.text_secondary}
+                      />
+                      <Text 
+                        className="font-p_semi ml-2 text-sm"
+                        style={{ color: isSelected ? 'white' : colors.text_secondary }}
+                      >
+                        {option.label}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
             </View>
 
             {/* Compact Error Display */}
@@ -280,7 +285,7 @@ export default function Login() {
                   className="text-sm font-p_semi mb-2"
                   style={{ color: colors.text_primary }}
                 >
-                  {role === 'admin' ? 'Username' : 'Full Name'} *
+                  {role === 'student' ? 'Full Name' : 'Username'} *
                 </Text>
                 <View
                   className={`flex-row items-center px-3 py-3 rounded-xl border-2`}
@@ -300,14 +305,20 @@ export default function Login() {
                     }}
                   >
                     <Icon
-                      name={role === 'admin' ? 'person' : 'account-circle'}
+                      name={
+                        role === 'student'
+                          ? 'account-circle'
+                          : role === 'watchman'
+                            ? 'security'
+                            : 'person'
+                      }
                       size={18}
                       color={usernameFocused ? colors.primary_main : colors.text_secondary}
                     />
                   </View>
                   <TextInput
-                    value={role === 'admin' ? username : name}
-                    onChangeText={role === 'admin' ? setUsername : setName}
+                    value={role === 'student' ? name : username}
+                    onChangeText={role === 'student' ? setName : setUsername}
                     onFocus={() => setUsernameFocused(true)}
                     onBlur={() => setUsernameFocused(false)}
                     placeholder={role === 'admin' ? 'Enter username' : 'Enter your full name'}
@@ -315,7 +326,7 @@ export default function Login() {
                     style={{ color: colors.text_primary }}
                     className="flex-1 text-base font-p_reg"
                     keyboardType="default"
-                    autoCapitalize={role === 'admin' ? 'none' : 'words'}
+                    autoCapitalize={role === 'student' ? 'words' : 'none'}
                   />
                 </View>
               </View>
@@ -326,7 +337,7 @@ export default function Login() {
                   className="text-sm font-p_semi mb-2"
                   style={{ color: colors.text_primary }}
                 >
-                  {role === 'admin' ? 'Password' : 'Register Number'} *
+                  {role === 'student' ? 'Register Number' : 'Password'} *
                 </Text>
                 <View
                   className={`flex-row items-center px-3 py-3 rounded-xl border-2`}
@@ -346,24 +357,24 @@ export default function Login() {
                     }}
                   >
                     <Icon
-                      name={role === 'admin' ? 'lock' : 'badge'}
+                      name={role === 'student' ? 'badge' : 'lock'}
                       size={18}
                       color={passwordFocused ? colors.primary_main : colors.text_secondary}
                     />
                   </View>
                   <TextInput
-                    value={role === 'admin' ? password : registerNo}
-                    onChangeText={role === 'admin' ? setPassword : setRegisterNo}
+                    value={role === 'student' ? registerNo : password}
+                    onChangeText={role === 'student' ? setRegisterNo : setPassword}
                     onFocus={() => setPasswordFocused(true)}
                     onBlur={() => setPasswordFocused(false)}
                     placeholder={role === 'admin' ? 'Enter password' : 'Enter register number'}
                     placeholderTextColor={colors.text_secondary}
-                    secureTextEntry={role === 'admin' && !showPass}
+                    secureTextEntry={role !== 'student' && !showPass}
                     className="flex-1 text-base font-p_reg"
                     style={{ color: colors.text_primary }}
-                    keyboardType={role === 'admin' ? 'default' : 'number-pad'}
+                    keyboardType={role === 'student' ? 'number-pad' : 'default'}
                   />
-                  {role === 'admin' && (
+                  {role !== 'student' && (
                     <TouchableOpacity
                       onPress={() => setShowPass(!showPass)}
                       activeOpacity={0.7}

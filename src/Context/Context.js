@@ -13,8 +13,10 @@ export const ApiProvider = ({ children }) => {
 
   // Auth states
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
+  const [isWatchmanLoggedIn, setIsWatchmanLoggedIn] = useState(false);
   const [isStudentLoggedIn, setIsStudentLoggedIn] = useState(false);
   const [adminData, setAdminData] = useState(null);
+  const [watchmanData, setWatchmanData] = useState(null);
   const [studentData, setStudentData] = useState(null);
 
   // Data states
@@ -47,13 +49,18 @@ export const ApiProvider = ({ children }) => {
   const checkExistingLogin = async () => {
     try {
       const adminToken = await AsyncStorage.getItem('adminToken');
+      const watchmanToken = await AsyncStorage.getItem('watchmanToken');
       const studentToken = await AsyncStorage.getItem('studentToken');
       const adminInfo = await AsyncStorage.getItem('adminData');
+      const watchmanInfo = await AsyncStorage.getItem('watchmanData');
       const studentInfo = await AsyncStorage.getItem('studentData');
 
       if (adminToken && adminInfo) {
         setIsAdminLoggedIn(true);
         setAdminData(JSON.parse(adminInfo));
+      } else if (watchmanToken && watchmanInfo) {
+        setIsWatchmanLoggedIn(true);
+        setWatchmanData(JSON.parse(watchmanInfo));
       } else if (studentToken && studentInfo) {
         setIsStudentLoggedIn(true);
         setStudentData(JSON.parse(studentInfo));
@@ -210,6 +217,67 @@ export const ApiProvider = ({ children }) => {
     }
   };
 
+  // ------------------ WATCHMAN APIs ------------------
+  const watchmanLogin = async (username, password) => {
+    setIsLoading(true);
+    try {
+      const response = await axios.post(`${baseIp}/watchman/login`, { username, password });
+
+      if (response.data.status === "success") {
+        await AsyncStorage.setItem('watchmanToken', 'true');
+        await AsyncStorage.setItem('watchmanData', JSON.stringify(response.data));
+        setWatchmanData(response.data);
+        setIsWatchmanLoggedIn(true);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Login failed");
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const watchmanLogout = async () => {
+    setIsLoading(true);
+    try {
+      await axios.get(`${baseIp}/watchman/logout`);
+      await AsyncStorage.removeItem('watchmanToken');
+      await AsyncStorage.removeItem('watchmanData');
+      setIsWatchmanLoggedIn(false);
+      setWatchmanData(null);
+    } catch (err) {
+      setError(err?.response?.data?.message);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const recordStudentMovement = async ({ studentId, type, status, remarks }) => {
+    setIsLoading(true);
+    try {
+      const numericId = Number(studentId);
+      const payload = {
+        student_id: Number.isNaN(numericId) ? studentId : numericId,
+        movement_type: type?.toLowerCase(),
+        status,
+        remarks,
+      };
+      const response = await axios.post(`${baseIp}/watchman/record`, payload);
+
+      if (response.data.status === "success") {
+        await fetchLogs();
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to record movement");
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const fetchLogs = async () => {
     try {
       const response = await axios.get(`${baseIp}/view_logs`);
@@ -284,8 +352,10 @@ export const ApiProvider = ({ children }) => {
       value={{
         // States
         isAdminLoggedIn,
+        isWatchmanLoggedIn,
         isStudentLoggedIn,
         adminData,
+        watchmanData,
         studentData,
         isLoading,
         error,
@@ -301,6 +371,13 @@ export const ApiProvider = ({ children }) => {
         editStudent,
         fetchStudents,
         deleteStudent,
+
+        // Watchman functions
+        watchmanLogin,
+        watchmanLogout,
+        recordStudentMovement,
+
+        // Shared data fetchers
         fetchLogs,
         
         // Student functions
