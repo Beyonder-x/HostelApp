@@ -305,6 +305,19 @@ export const ApiProvider = ({ children }) => {
     }
   };
 
+  const fetchAdminDashboard = async () => {
+    try {
+      const response = await axios.get(`${baseIp}/admin/dashboard`);
+      if (response.data.status === "success") {
+        setDashboardData(response.data);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to fetch dashboard data");
+      throw err;
+    }
+  };
+
   // ------------------ STUDENT APIs ------------------
   const studentLogin = async (name, register_no) => {
     // setIsLoading(true);
@@ -386,6 +399,7 @@ export const ApiProvider = ({ children }) => {
         editStudent,
         fetchStudents,
         deleteStudent,
+        fetchAdminDashboard,
 
         // Watchman functions
         watchmanLogin,

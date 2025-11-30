@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useMemo } from 'react';
 import { View, ScrollView, TouchableOpacity, StatusBar, Alert } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -6,6 +6,36 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Activity_Opacity } from '../../../utils/global';
 import { ApiContext } from '../../Context/Context';
+
+const buildLogSnapshots = (logs = []) => {
+  const processed = [];
+
+  logs.forEach(log => {
+    if (log.entry_time) {
+      processed.push({
+        id: `${log.id}_entry`,
+        name: log.name,
+        register_no: log.register_no,
+        type: 'Entry',
+        time: log.entry_time,
+        status: log.entry_status,
+      });
+    }
+
+    if (log.exit_time) {
+      processed.push({
+        id: `${log.id}_exit`,
+        name: log.name,
+        register_no: log.register_no,
+        type: 'Exit',
+        time: log.exit_time,
+        status: log.exit_status,
+      });
+    }
+  });
+
+  return processed.sort((a, b) => new Date(b.time) - new Date(a.time));
+};
 
 export default function AdminHome() {
   const { colors } = useTheme();
@@ -16,61 +46,17 @@ export default function AdminHome() {
     fetchStudents,
     logs,
     fetchLogs,
+    dashboardData,
+    fetchAdminDashboard,
     isLoading,
     error,
     clearError
   } = useContext(ApiContext);
 
-  // Process logs to get individual entry/exit records
-  const processLogs = () => {
-    const processedLogs = [];
-    
-    logs.forEach(log => {
-      // Add entry record if exists
-      if (log.entry_time) {
-        processedLogs.push({
-          id: `${log.id}_entry`,
-          name: log.name,
-          register_no: log.register_no,
-          type: 'Entry',
-          time: log.entry_time,
-          status: log.entry_status,
-          student_id: log.student_id
-        });
-      }
-      
-      // Add exit record if exists
-      if (log.exit_time) {
-        processedLogs.push({
-          id: `${log.id}_exit`,
-          name: log.name,
-          register_no: log.register_no,
-          type: 'Exit',
-          time: log.exit_time,
-          status: log.exit_status,
-          student_id: log.student_id
-        });
-      }
-    });
-
-    // Sort by time (most recent first)
-    return processedLogs.sort((a, b) => new Date(b.time) - new Date(a.time));
-  };
-
-  // Get today's logs
-  const todayLogs = processLogs().filter(log => {
-    const logDate = new Date(log.time).toDateString();
-    return logDate === new Date().toDateString();
-  });
-
-  const todayEntries = todayLogs.filter(log => log.type === 'Entry').length;
-  const todayExits = todayLogs.filter(log => log.type === 'Exit').length;
-
-  // Fetch initial data
   useEffect(() => {
     const loadData = async () => {
       try {
-        await Promise.all([fetchStudents(), fetchLogs()]);
+        await Promise.all([fetchAdminDashboard(), fetchStudents(), fetchLogs()]);
       } catch (err) {
         console.log('Error loading dashboard data:', err);
       }
@@ -78,6 +64,23 @@ export default function AdminHome() {
     
     loadData();
   }, []);
+
+  const processedLogs = useMemo(() => buildLogSnapshots(logs), [logs]);
+  const recentLogs = processedLogs.slice(0, 5).map(log => ({
+    name: log.name || 'Unknown',
+    type: log.type,
+    time: new Date(log.time).toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }),
+    register_no: log.register_no
+  }));
+
+  // Get counts from dashboard data
+  const studentsInHostel = dashboardData?.students_in_hostel ?? 0;
+  const studentsOutside = dashboardData?.students_outside ?? 0;
+  const totalStudents = dashboardData?.total_students ?? students.length;
 
   const handleLogout = async () => {
     Alert.alert(
@@ -104,24 +107,14 @@ export default function AdminHome() {
     );
   };
 
-  const today = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-
-  // Get recent logs (last 5)
-  const recentLogs = processLogs().slice(0, 5).map(log => ({
-    name: log.name || 'Unknown',
-    type: log.type,
-    time: new Date(log.time).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    }),
-    register_no: log.register_no
-  }));
+  const todayLabel = useMemo(() => (
+    new Date().toLocaleDateString('en-IN', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+  ), []);
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background_default }}>
@@ -148,14 +141,14 @@ export default function AdminHome() {
           <View className="flex-row justify-between">
             <View className="w-[48%] p-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}>
               <Icon name="calendar-today" size={24} color={colors.primary_main} />
-              <Text className="text-lg font-p_bold mt-2" style={{ color: colors.text_primary }}>{today}</Text>
+              <Text className="text-lg font-p_bold mt-2" style={{ color: colors.text_primary }}>{todayLabel}</Text>
               <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Today</Text>
             </View>
 
             <View className="w-[48%] p-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}>
               <Icon name="groups" size={24} color={colors.primary_main} />
               <Text className="text-lg font-p_bold mt-2" style={{ color: colors.text_primary }}>
-                {students.length || 0}
+                {totalStudents}
               </Text>
               <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Total Students</Text>
             </View>
@@ -165,21 +158,21 @@ export default function AdminHome() {
         {/* Main Body with rounded top */}
         <View className="px-4 pt-6 rounded-t-3xl -mt-5" style={{ backgroundColor: colors.background_default }}>
 
-          {/* Entry/Exit Summary */}
+          {/* Students In/Out Summary */}
           <View className="flex-row justify-between mb-6">
             <View className="w-[48%] p-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}>
-              <Icon name="login" size={24} color={colors.primary_main} />
+              <Icon name="home" size={24} color={colors.primary_main} />
               <Text className="text-lg font-p_bold mt-2" style={{ color: colors.text_primary }}>
-                {todayEntries}
+                {studentsInHostel}
               </Text>
-              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Today's Entries</Text>
+              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Students In Hostel</Text>
             </View>
             <View className="w-[48%] p-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}>
-              <Icon name="logout" size={24} color={colors.error_main} />
+              <Icon name="exit-to-app" size={24} color={colors.error_main} />
               <Text className="text-lg font-p_bold mt-2" style={{ color: colors.text_primary }}>
-                {todayExits}
+                {studentsOutside}
               </Text>
-              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Today's Exits</Text>
+              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Students Outside</Text>
             </View>
           </View>
 
