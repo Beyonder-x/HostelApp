@@ -60,6 +60,17 @@ export default function RecordEntryExit() {
       return;
     }
 
+    // Validate movement type against current status
+    const currentStatus = selectedStudent.current_status;
+    if ((movementType === 'Entry' && currentStatus === 'IN_HOSTEL') ||
+        (movementType === 'Exit' && currentStatus === 'OUTSIDE')) {
+      Alert.alert(
+        'Invalid Movement', 
+        `Student is already ${currentStatus === 'IN_HOSTEL' ? 'in hostel' : 'outside'}. Cannot record ${movementType.toLowerCase()}.`
+      );
+      return;
+    }
+
     try {
       const payload = {
         studentId: selectedStudent.student_id ?? selectedStudent.id ?? selectedStudent.register_no,
@@ -74,13 +85,15 @@ export default function RecordEntryExit() {
         setRemarks('');
         setSelectedStudent(null);
         setSearch('');
+        // Refresh students to get updated status
+        await fetchStudents();
       } else {
         Alert.alert('Update Failed', response?.message || 'Unable to record movement.');
       }
     } catch (err) {
       Alert.alert('Update Failed', err?.response?.data?.message || err?.message || 'Unknown error');
     }
-  }, [selectedStudent, movementType, status, remarks, recordStudentMovement]);
+  }, [selectedStudent, movementType, status, remarks, recordStudentMovement, fetchStudents]);
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background_default }}>
@@ -176,13 +189,28 @@ export default function RecordEntryExit() {
                   }}
                 >
                   <View className="flex-row justify-between items-center">
-                    <View>
+                    <View className="flex-1">
                       <Text className="text-base font-p_bold" style={{ color: colors.text_primary }}>
                         {student.name}
                       </Text>
                       <Text className="text-xs font-p_reg mt-1" style={{ color: colors.text_secondary }}>
                         {formatTag(student)}
                       </Text>
+                      {student.current_status && (
+                        <View className="flex-row items-center mt-1">
+                          <View 
+                            className="w-2 h-2 rounded-full mr-1"
+                            style={{ 
+                              backgroundColor: student.current_status === 'IN_HOSTEL' 
+                                ? colors.primary_main 
+                                : colors.error_main 
+                            }}
+                          />
+                          <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>
+                            {student.current_status === 'IN_HOSTEL' ? 'In Hostel' : 'Outside'}
+                          </Text>
+                        </View>
+                      )}
                     </View>
                     {isSelected && (
                       <Icon name="check-circle" size={24} color={colors.primary_main} />
@@ -201,26 +229,42 @@ export default function RecordEntryExit() {
           {MOVEMENT_TYPES.map((option, index) => {
             const isSelected = movementType === option.key;
             const isLast = index === MOVEMENT_TYPES.length - 1;
+            
+            // Disable Entry if student is IN_HOSTEL, disable Exit if student is OUTSIDE
+            const isDisabled = selectedStudent ? (
+              (option.key === 'Entry' && selectedStudent.current_status === 'IN_HOSTEL') ||
+              (option.key === 'Exit' && selectedStudent.current_status === 'OUTSIDE')
+            ) : false;
+            
             return (
               <TouchableOpacity
                 key={option.key}
                 className="flex-1 items-center py-3 rounded-2xl border"
-                activeOpacity={Activity_Opacity}
-                onPress={() => setMovementType(option.key)}
+                activeOpacity={isDisabled ? 1 : Activity_Opacity}
+                onPress={() => !isDisabled && setMovementType(option.key)}
+                disabled={isDisabled}
                 style={{
                   marginRight: isLast ? 0 : 12,
                   backgroundColor: isSelected ? colors.primary_main : 'transparent',
-                  borderColor: colors.primary_main,
+                  borderColor: isDisabled ? colors.text_disabled : colors.primary_main,
+                  opacity: isDisabled ? 0.5 : 1,
                 }}
               >
                 <Icon
                   name={option.icon}
                   size={22}
-                  color={isSelected ? colors.text_temp : colors.primary_main}
+                  color={isDisabled 
+                    ? colors.text_disabled 
+                    : (isSelected ? colors.text_temp : colors.primary_main)
+                  }
                 />
                 <Text
                   className="text-sm font-p_med mt-2"
-                  style={{ color: isSelected ? colors.text_temp : colors.primary_main }}
+                  style={{ 
+                    color: isDisabled 
+                      ? colors.text_disabled 
+                      : (isSelected ? colors.text_temp : colors.primary_main)
+                  }}
                 >
                   {option.key}
                 </Text>

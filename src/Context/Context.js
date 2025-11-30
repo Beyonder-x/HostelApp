@@ -7,7 +7,7 @@ export const ApiContext = createContext();
 
 export const ApiProvider = ({ children }) => {
   // Base states
-  const [baseIp, setBaseIp] = useState("http://10.128.168.107:3000");
+  const [baseIp, setBaseIp] = useState("http://192.168.1.3:3000");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -23,6 +23,7 @@ export const ApiProvider = ({ children }) => {
   const [students, setStudents] = useState([]);
   const [logs, setLogs] = useState([]);
   const [myLogs, setMyLogs] = useState([]);
+  const [dashboardData, setDashboardData] = useState(null);
 
   useEffect(() => {
     // const fetchIp = async () => {
@@ -291,6 +292,19 @@ export const ApiProvider = ({ children }) => {
     }
   };
 
+  const fetchWatchmanDashboard = async () => {
+    try {
+      const response = await axios.get(`${baseIp}/watchman/dashboard`);
+      if (response.data.status === "success") {
+        setDashboardData(response.data);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to fetch dashboard data");
+      throw err;
+    }
+  };
+
   // ------------------ STUDENT APIs ------------------
   const studentLogin = async (name, register_no) => {
     // setIsLoading(true);
@@ -363,6 +377,7 @@ export const ApiProvider = ({ children }) => {
         students,
         logs,
         myLogs,
+        dashboardData,
         
         // Admin functions
         adminLogin,
@@ -376,6 +391,7 @@ export const ApiProvider = ({ children }) => {
         watchmanLogin,
         watchmanLogout,
         recordStudentMovement,
+        fetchWatchmanDashboard,
 
         // Shared data fetchers
         fetchLogs,
