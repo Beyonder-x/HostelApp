@@ -39,7 +39,7 @@ export default function Login() {
   } = useContext(ApiContext);
 
   const roleOptions = [
-    { key: 'admin', label: 'Admin', icon: 'admin-panel-settings' },
+    { key: 'admin', label: 'Warden', icon: 'admin-panel-settings' },
     { key: 'watchman', label: 'Watchman', icon: 'security' },
     { key: 'student', label: 'Student', icon: 'school' }
   ];
@@ -174,7 +174,7 @@ export default function Login() {
               className="text-2xl font-p_bold text-center mb-2"
               style={{ color: colors.text_temp }}
             >
-              Sanika Hostel
+              Polytechnic Girls Hostel Kashipur
             </Text>
             <Text 
               className="text-sm font-p_reg text-center opacity-90 mb-3"
@@ -186,7 +186,7 @@ export default function Login() {
               className="text-base font-p_med text-center"
               style={{ color: colors.text_temp }}
             >
-              Welcome Back!
+              Welcome Back! Made by Pooja prajapati
             </Text>
           </View>
         </View>
@@ -441,14 +441,14 @@ export default function Login() {
                 className="text-xs font-p_med ml-2"
                 style={{ color: colors.text_secondary }}
               >
-                Your data is secure with us
+                Your data is secure with us.
               </Text>
             </View>
             <Text 
               className="text-xs font-p_reg mt-2"
               style={{ color: colors.text_secondary }}
             >
-              Sanika Hostel Management v1.0
+               Polytechnic Girls Hostel Management, Kashipur  v1.0 Made by Pooja prajapati
             </Text>
           </View>
         </View>
