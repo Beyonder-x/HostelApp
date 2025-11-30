@@ -7,7 +7,7 @@ export const ApiContext = createContext();
 
 export const ApiProvider = ({ children }) => {
   // Base states
-  const [baseIp, setBaseIp] = useState("http://10.241.40.107:3000");
+  const [baseIp, setBaseIp] = useState("http://10.128.168.107:3000");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -303,7 +303,7 @@ export const ApiProvider = ({ children }) => {
       if (response.data.status === "success") {
         await AsyncStorage.setItem('studentToken', 'true');
         await AsyncStorage.setItem('studentData', JSON.stringify(response.data));
-        setStudentData(response.data);
+        setStudentData(response.data.student);
         setIsStudentLoggedIn(true);
       }
       return response.data;

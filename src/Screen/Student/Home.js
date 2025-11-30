@@ -100,25 +100,25 @@ export default function StudentHome() {
   // Single focus effect with ref to prevent rerenders
   useFocusEffect(
     useCallback(() => {
-      if (studentData?.student_id && initialLoadRef.current) {
-        fetchMyLogs(studentData.student_id).finally(() => {
+      if (studentData?.id && initialLoadRef.current) {
+        fetchMyLogs(studentData.id).finally(() => {
           initialLoadRef.current = false;
         });
       }
-    }, [studentData?.student_id, fetchMyLogs])
+    }, [studentData?.id, fetchMyLogs])
   );
 
   // Stable handlers
   const onRefresh = useCallback(async () => {
-    if (refreshing || !studentData?.student_id) return;
+    if (refreshing || !studentData?.id) return;
     
     setRefreshing(true);
     try {
-      await fetchMyLogs(studentData.student_id);
+      await fetchMyLogs(studentData.id);
     } finally {
       setRefreshing(false);
     }
-  }, [refreshing, studentData?.student_id, fetchMyLogs]);
+  }, [refreshing, studentData?.id, fetchMyLogs]);
 
   const handleLogout = useCallback(() => {
     Alert.alert(
@@ -243,7 +243,7 @@ export default function StudentHome() {
               <View className="flex-1 max-w-[120px] p-2 rounded-xl items-center">
                 <Icon name="badge" size={18} color={colors.text_temp} />
                 <Text className="text-xs font-p_reg mt-1 text-center" style={{ color: colors.text_temp }}>
-                  ID: {studentData.student_id}
+                  ID: {studentData.id}
                 </Text>
               </View>
               <View className="flex-1 max-w-[120px] p-2 rounded-xl items-center">
