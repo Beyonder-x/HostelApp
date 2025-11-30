@@ -127,7 +127,7 @@ export default function AdminHome() {
           <View className="flex-row justify-between items-center pt-4 mb-5">
             <View className="flex-row items-center space-x-2">
               <Icon name="home" size={22} color={colors.text_temp} />
-              <Text className="text-base font-p_semi" style={{ color: colors.text_temp }}>Sanika Hostel</Text>
+              <Text className="text-base font-p_semi" style={{ color: colors.text_temp }}>Polytechnic Girls Hostel Kashipur</Text>
             </View>
             <TouchableOpacity onPress={handleLogout}>
               <Icon name="logout" size={24} color={colors.text_temp} />
@@ -135,7 +135,7 @@ export default function AdminHome() {
           </View>
 
           {/* Title */}
-          <Text className="text-xl font-p_med mb-5" style={{ color: colors.text_temp }}>Dashboard</Text>
+          <Text className="text-xl font-p_med mb-5" style={{ color: colors.text_temp }}>Admin Dashboard</Text>
 
           {/* Date + Total Students */}
           <View className="flex-row justify-between">
@@ -178,7 +178,7 @@ export default function AdminHome() {
 
           {/* Quick Actions */}
           <Text className="text-base font-p_semi mb-3" style={{ color: colors.text_primary }}>Quick Actions</Text>
-          <View className="flex-row justify-between mb-6">
+          <View className="flex-row justify-between mb-3">
             <TouchableOpacity className="w-[30%] items-center py-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}
             activeOpacity={Activity_Opacity} onPress={()=>navigation.navigate("AddStudent")}>
               <Icon name="person-add" size={28} color={colors.primary_main} />
@@ -198,6 +198,17 @@ export default function AdminHome() {
               <Icon name="assignment" size={28} color={colors.primary_main} />
               <Text className="text-xs mt-2 font-p_med text-center" style={{ color: colors.text_primary }}>Manage Logs</Text>
             </TouchableOpacity>
+          </View>
+          
+          <View className="flex-row justify-between mb-6">
+            <TouchableOpacity 
+            activeOpacity={Activity_Opacity}
+            className="w-[48%] items-center py-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}
+              onPress={() => navigation.navigate('ManageComplaints')}>
+              <Icon name="report-problem" size={28} color={colors.error_main} />
+              <Text className="text-xs mt-2 font-p_med text-center" style={{ color: colors.text_primary }}>Complaints</Text>
+            </TouchableOpacity>
+            <View className="w-[48%]" />
           </View>
 
           {/* Recent Logs */}

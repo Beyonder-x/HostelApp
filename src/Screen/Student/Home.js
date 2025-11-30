@@ -397,7 +397,7 @@ export default function StudentHome() {
           <Text className="text-base font-p_bold mb-4" style={{ color: colors.text_primary }}>
             Quick Actions
           </Text>
-          <View className="flex-row justify-between">
+          <View className="flex-row justify-between mb-3">
             <TouchableOpacity
               className="flex-1 p-4 rounded-2xl mr-2 items-center"
               style={{ backgroundColor: colors.background_paper }}
@@ -414,22 +414,34 @@ export default function StudentHome() {
               className="flex-1 p-4 rounded-2xl ml-2 items-center"
               style={{ backgroundColor: colors.background_paper }}
               activeOpacity={Activity_Opacity}
-              onPress={onRefresh}
-              disabled={refreshing}
+              onPress={() => navigation.navigate('Complaints')}
             >
-              <Icon 
-                name="refresh" 
-                size={24} 
-                color={refreshing ? colors.text_secondary : colors.primary_main} 
-              />
-              <Text 
-                className="text-sm font-p_med mt-2" 
-                style={{ color: refreshing ? colors.text_secondary : colors.text_primary }}
-              >
-                {refreshing ? 'Loading...' : 'Refresh'}
+              <Icon name="report-problem" size={24} color={colors.error_main} />
+              <Text className="text-sm font-p_med mt-2" style={{ color: colors.text_primary }}>
+                Complaints
               </Text>
             </TouchableOpacity>
           </View>
+          
+          <TouchableOpacity
+            className="w-full p-4 rounded-2xl items-center"
+            style={{ backgroundColor: colors.background_paper }}
+            activeOpacity={Activity_Opacity}
+            onPress={onRefresh}
+            disabled={refreshing}
+          >
+            <Icon 
+              name="refresh" 
+              size={24} 
+              color={refreshing ? colors.text_secondary : colors.primary_main} 
+            />
+            <Text 
+              className="text-sm font-p_med mt-2" 
+              style={{ color: refreshing ? colors.text_secondary : colors.text_primary }}
+            >
+              {refreshing ? 'Loading...' : 'Refresh'}
+            </Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
