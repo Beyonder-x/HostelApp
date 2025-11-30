@@ -91,7 +91,7 @@ export default function ManageLogs() {
   const { logs, fetchLogs, isLoading, error, clearError } = useContext(ApiContext);
   
   // Set initial date to September 1, 2025 (where your data exists)
-  const [selectedDate, setSelectedDate] = useState(new Date('2025-09-01'));
+  const [selectedDate, setSelectedDate] = useState(new Date());
   const [showPicker, setShowPicker] = useState(false);
   const [filter, setFilter] = useState('All');
   const [refreshing, setRefreshing] = useState(false);
