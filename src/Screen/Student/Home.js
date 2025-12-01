@@ -20,6 +20,8 @@ export default function StudentHome() {
     studentLogout,
     myLogs,
     fetchMyLogs,
+    dashboardData,
+    fetchStudentDashboard,
     isLoading,
     error,
     clearError,
@@ -57,17 +59,9 @@ export default function StudentHome() {
     return processed.sort((a, b) => new Date(b.time) - new Date(a.time));
   }, [myLogs]);
 
-  // Memoize stats with stable today calculation
-  const stats = useMemo(() => {
-    const today = new Date().toISOString().split('T');
-    
-    const todayEntry = processedLogs.filter(log => log.type === 'Entry' && log.date_only === today).length;
-    const todayExit = processedLogs.filter(log => log.type === 'Exit' && log.date_only === today).length;
-    const totalEntry = processedLogs.filter(log => log.type === 'Entry').length;
-    const totalExit = processedLogs.filter(log => log.type === 'Exit').length;
-
-    return { todayEntry, todayExit, totalEntry, totalExit };
-  }, [processedLogs]);
+  // Get counts from dashboard data
+  const studentsInHostel = dashboardData?.students_in_hostel ?? 0;
+  const studentsOutside = dashboardData?.students_outside ?? 0;
 
   // Memoize recent logs
   const recentLogs = useMemo(() => processedLogs.slice(0, 5), [processedLogs]);
@@ -101,11 +95,14 @@ export default function StudentHome() {
   useFocusEffect(
     useCallback(() => {
       if (studentData?.id && initialLoadRef.current) {
-        fetchMyLogs(studentData.id).finally(() => {
+        Promise.all([
+          fetchStudentDashboard(),
+          fetchMyLogs(studentData.id)
+        ]).finally(() => {
           initialLoadRef.current = false;
         });
       }
-    }, [studentData?.id, fetchMyLogs])
+    }, [studentData?.id, fetchMyLogs, fetchStudentDashboard])
   );
 
   // Stable handlers
@@ -114,11 +111,14 @@ export default function StudentHome() {
     
     setRefreshing(true);
     try {
-      await fetchMyLogs(studentData.id);
+      await Promise.all([
+        fetchStudentDashboard(),
+        fetchMyLogs(studentData.id)
+      ]);
     } finally {
       setRefreshing(false);
     }
-  }, [refreshing, studentData?.id, fetchMyLogs]);
+  }, [refreshing, studentData?.id, fetchMyLogs, fetchStudentDashboard]);
 
   const handleLogout = useCallback(() => {
     Alert.alert(
@@ -278,7 +278,7 @@ export default function StudentHome() {
           </View>
         )}
 
-        {/* Stats Cards */}
+        {/* Stats Cards - Updated to show In/Out counts */}
         <View className="px-4" style={{ marginTop: error ? -20 : -40 }}>
           <View 
             className="flex-row justify-between p-4 rounded-2xl mb-6" 
@@ -303,16 +303,13 @@ export default function StudentHome() {
                 className="w-10 h-10 rounded-full items-center justify-center mb-2"
                 style={{ backgroundColor: colors.primary_main + '20' }}
               >
-                <Icon name="login" size={20} color={colors.primary_main} />
+                <Icon name="home" size={20} color={colors.primary_main} />
               </View>
               <Text className="text-sm font-p_bold mb-2" style={{ color: colors.text_primary }}>
-                Entry
+                Students In Hostel
               </Text>
-              <Text className="text-xs font-p_reg mb-1" style={{ color: colors.text_secondary }}>
-                Today: <Text className="font-p_bold" style={{ color: colors.primary_main }}>{stats.todayEntry}</Text>
-              </Text>
-              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>
-                Total: <Text className="font-p_bold" style={{ color: colors.primary_main }}>{stats.totalEntry}</Text>
+              <Text className="text-base font-p_bold" style={{ color: colors.primary_main }}>
+                {studentsInHostel}
               </Text>
             </View>
 
@@ -328,16 +325,13 @@ export default function StudentHome() {
                 className="w-10 h-10 rounded-full items-center justify-center mb-2"
                 style={{ backgroundColor: colors.error_main + '20' }}
               >
-                <Icon name="logout" size={20} color={colors.error_main} />
+                <Icon name="exit-to-app" size={20} color={colors.error_main} />
               </View>
               <Text className="text-sm font-p_bold mb-2" style={{ color: colors.text_primary }}>
-                Exit
+                Students Outside
               </Text>
-              <Text className="text-xs font-p_reg mb-1" style={{ color: colors.text_secondary }}>
-                Today: <Text className="font-p_bold" style={{ color: colors.error_main }}>{stats.todayExit}</Text>
-              </Text>
-              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>
-                Total: <Text className="font-p_bold" style={{ color: colors.error_main }}>{stats.totalExit}</Text>
+              <Text className="text-base font-p_bold" style={{ color: colors.error_main }}>
+                {studentsOutside}
               </Text>
             </View>
           </View>
@@ -403,7 +397,7 @@ export default function StudentHome() {
           <Text className="text-base font-p_bold mb-4" style={{ color: colors.text_primary }}>
             Quick Actions
           </Text>
-          <View className="flex-row justify-between">
+          <View className="flex-row justify-between mb-3">
             <TouchableOpacity
               className="flex-1 p-4 rounded-2xl mr-2 items-center"
               style={{ backgroundColor: colors.background_paper }}
@@ -420,22 +414,34 @@ export default function StudentHome() {
               className="flex-1 p-4 rounded-2xl ml-2 items-center"
               style={{ backgroundColor: colors.background_paper }}
               activeOpacity={Activity_Opacity}
-              onPress={onRefresh}
-              disabled={refreshing}
+              onPress={() => navigation.navigate('Complaints')}
             >
-              <Icon 
-                name="refresh" 
-                size={24} 
-                color={refreshing ? colors.text_secondary : colors.primary_main} 
-              />
-              <Text 
-                className="text-sm font-p_med mt-2" 
-                style={{ color: refreshing ? colors.text_secondary : colors.text_primary }}
-              >
-                {refreshing ? 'Loading...' : 'Refresh'}
+              <Icon name="report-problem" size={24} color={colors.error_main} />
+              <Text className="text-sm font-p_med mt-2" style={{ color: colors.text_primary }}>
+                Complaints
               </Text>
             </TouchableOpacity>
           </View>
+          
+          <TouchableOpacity
+            className="w-full p-4 rounded-2xl items-center"
+            style={{ backgroundColor: colors.background_paper }}
+            activeOpacity={Activity_Opacity}
+            onPress={onRefresh}
+            disabled={refreshing}
+          >
+            <Icon 
+              name="refresh" 
+              size={24} 
+              color={refreshing ? colors.text_secondary : colors.primary_main} 
+            />
+            <Text 
+              className="text-sm font-p_med mt-2" 
+              style={{ color: refreshing ? colors.text_secondary : colors.text_primary }}
+            >
+              {refreshing ? 'Loading...' : 'Refresh'}
+            </Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>

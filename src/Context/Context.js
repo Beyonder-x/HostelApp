@@ -7,7 +7,7 @@ export const ApiContext = createContext();
 
 export const ApiProvider = ({ children }) => {
   // Base states
-  const [baseIp, setBaseIp] = useState("http://10.128.168.107:3000");
+  const [baseIp, setBaseIp] = useState("http://192.168.1.3:3000");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -23,6 +23,9 @@ export const ApiProvider = ({ children }) => {
   const [students, setStudents] = useState([]);
   const [logs, setLogs] = useState([]);
   const [myLogs, setMyLogs] = useState([]);
+  const [dashboardData, setDashboardData] = useState(null);
+  const [complaints, setComplaints] = useState([]);
+  const [myComplaints, setMyComplaints] = useState([]);
 
   useEffect(() => {
     // const fetchIp = async () => {
@@ -291,6 +294,45 @@ export const ApiProvider = ({ children }) => {
     }
   };
 
+  const fetchWatchmanDashboard = async () => {
+    try {
+      const response = await axios.get(`${baseIp}/watchman/dashboard`);
+      if (response.data.status === "success") {
+        setDashboardData(response.data);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to fetch dashboard data");
+      throw err;
+    }
+  };
+
+  const fetchAdminDashboard = async () => {
+    try {
+      const response = await axios.get(`${baseIp}/admin/dashboard`);
+      if (response.data.status === "success") {
+        setDashboardData(response.data);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to fetch dashboard data");
+      throw err;
+    }
+  };
+
+  const fetchStudentDashboard = async () => {
+    try {
+      const response = await axios.get(`${baseIp}/student/dashboard`);
+      if (response.data.status === "success") {
+        setDashboardData(response.data);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to fetch dashboard data");
+      throw err;
+    }
+  };
+
   // ------------------ STUDENT APIs ------------------
   const studentLogin = async (name, register_no) => {
     // setIsLoading(true);
@@ -347,6 +389,78 @@ export const ApiProvider = ({ children }) => {
     }
   };
 
+  // ------------------ COMPLAINTS APIs ------------------
+  const submitComplaint = async (studentId, subject, description) => {
+    setIsLoading(true);
+    try {
+      const response = await axios.post(`${baseIp}/student/complaint`, {
+        student_id: studentId,
+        subject,
+        description
+      });
+      if (response.data.status === "success") {
+        // Refresh my complaints
+        await fetchMyComplaints(studentId);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to submit complaint");
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchMyComplaints = async (studentId) => {
+    try {
+      const response = await axios.get(`${baseIp}/student/my-complaints?student_id=${studentId}`);
+      if (response.data.status === "success") {
+        setMyComplaints(response.data.complaints || []);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message);
+      throw err;
+    }
+  };
+
+  const fetchComplaints = async (status = null) => {
+    setIsLoading(true);
+    try {
+      const url = status 
+        ? `${baseIp}/admin/complaints?status=${status}`
+        : `${baseIp}/admin/complaints`;
+      const response = await axios.get(url);
+      if (response.data.status === "success") {
+        setComplaints(response.data.complaints || []);
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to fetch complaints");
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const resolveComplaint = async (complaintId, adminResponse = "") => {
+    setIsLoading(true);
+    try {
+      const response = await axios.post(`${baseIp}/admin/complaint/${complaintId}/resolve`, {
+        admin_response: adminResponse
+      });
+      if (response.data.status === "success") {
+        await fetchComplaints();
+      }
+      return response.data;
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to resolve complaint");
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <ApiContext.Provider
       value={{
@@ -363,6 +477,9 @@ export const ApiProvider = ({ children }) => {
         students,
         logs,
         myLogs,
+        dashboardData,
+        complaints,
+        myComplaints,
         
         // Admin functions
         adminLogin,
@@ -371,11 +488,13 @@ export const ApiProvider = ({ children }) => {
         editStudent,
         fetchStudents,
         deleteStudent,
+        fetchAdminDashboard,
 
         // Watchman functions
         watchmanLogin,
         watchmanLogout,
         recordStudentMovement,
+        fetchWatchmanDashboard,
 
         // Shared data fetchers
         fetchLogs,
@@ -384,6 +503,13 @@ export const ApiProvider = ({ children }) => {
         studentLogin,
         studentLogout,
         fetchMyLogs,
+        fetchStudentDashboard,
+        
+        // Complaints functions
+        submitComplaint,
+        fetchMyComplaints,
+        fetchComplaints,
+        resolveComplaint,
         
         // Utility
         clearError

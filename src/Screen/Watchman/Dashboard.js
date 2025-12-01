@@ -47,13 +47,15 @@ export default function WatchmanDashboard() {
     fetchLogs,
     students,
     fetchStudents,
+    dashboardData,
+    fetchWatchmanDashboard,
     isLoading,
   } = useContext(ApiContext);
 
   useEffect(() => {
     const bootstrap = async () => {
       try {
-        await Promise.all([fetchLogs(), fetchStudents()]);
+        await Promise.all([fetchWatchmanDashboard(), fetchLogs(), fetchStudents()]);
       } catch (err) {
         console.log('Watchman dashboard load error:', err?.message);
       }
@@ -63,14 +65,12 @@ export default function WatchmanDashboard() {
   }, []);
 
   const processedLogs = useMemo(() => buildLogSnapshots(logs), [logs]);
-  const todayLogs = useMemo(() => {
-    const today = new Date().toDateString();
-    return processedLogs.filter(log => new Date(log.time).toDateString() === today);
-  }, [processedLogs]);
-
-  const todayEntries = todayLogs.filter(log => log.type === 'Entry').length;
-  const todayExits = todayLogs.filter(log => log.type === 'Exit').length;
   const recentLogs = processedLogs.slice(0, 5);
+  
+  // Get counts from dashboard data
+  const studentsInHostel = dashboardData?.students_in_hostel ?? 0;
+  const studentsOutside = dashboardData?.students_outside ?? 0;
+  const totalStudents = dashboardData?.total_students ?? students.length;
 
   const handleLogout = () => {
     Alert.alert(
@@ -137,7 +137,7 @@ export default function WatchmanDashboard() {
             <View className="w-[48%] p-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}>
               <Icon name="groups" size={24} color={colors.primary_main} />
               <Text className="text-lg font-p_bold mt-2" style={{ color: colors.text_primary }}>
-                {students.length}
+                {totalStudents}
               </Text>
               <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Total Students</Text>
             </View>
@@ -147,18 +147,18 @@ export default function WatchmanDashboard() {
         <View className="px-4 pt-6 rounded-t-3xl -mt-5" style={{ backgroundColor: colors.background_default }}>
           <View className="flex-row justify-between mb-6">
             <View className="w-[48%] p-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}>
-              <Icon name="login" size={24} color={colors.primary_main} />
+              <Icon name="home" size={24} color={colors.primary_main} />
               <Text className="text-lg font-p_bold mt-2" style={{ color: colors.text_primary }}>
-                {todayEntries}
+                {studentsInHostel}
               </Text>
-              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Today's Entries</Text>
+              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Students In Hostel</Text>
             </View>
             <View className="w-[48%] p-4 rounded-2xl shadow-sm" style={{ backgroundColor: colors.background_paper }}>
-              <Icon name="logout" size={24} color={colors.error_main} />
+              <Icon name="exit-to-app" size={24} color={colors.error_main} />
               <Text className="text-lg font-p_bold mt-2" style={{ color: colors.text_primary }}>
-                {todayExits}
+                {studentsOutside}
               </Text>
-              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Today's Exits</Text>
+              <Text className="text-xs font-p_reg" style={{ color: colors.text_secondary }}>Students Outside</Text>
             </View>
           </View>
 

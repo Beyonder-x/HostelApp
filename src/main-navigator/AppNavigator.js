@@ -13,6 +13,8 @@ import { ApiContext } from '../Context/Context';
 import EditStudent from '../Screen/Admin/EditStudent.js';
 import ViewLogs from '../Screen/Student/ViewLogs.js';
 import RecordEntryExit from '../Screen/Watchman/RecordEntryExit';
+import Complaints from '../Screen/Student/Complaints.js';
+import ManageComplaints from '../Screen/Admin/ManageComplaints.js';
 
 const Stack = createNativeStackNavigator();
 export default function AppNavigator() {
@@ -93,6 +95,18 @@ export default function AppNavigator() {
             name="RecordEntryExit"
             component={RecordEntryExit}
             options={{ animation: 'slide_from_right', headerShown: false }}
+          />
+
+          <Stack.Screen
+            name="Complaints"
+            component={Complaints}
+            options={{ animation: 'fade_from_bottom' }}
+          />
+
+          <Stack.Screen
+            name="ManageComplaints"
+            component={ManageComplaints}
+            options={{ animation: 'fade_from_bottom' }}
           />
 
           {/*Student Screen*/}
